@@ -2411,6 +2411,14 @@ export default {
         ],
         "usedInRecipesFor": [
             {
+                "id": "726",
+                "qty": 1
+            },
+            {
+                "id": "728",
+                "qty": 2
+            },
+            {
                 "id": "42",
                 "qty": 30
             },
@@ -2805,6 +2813,10 @@ export default {
         ],
         "usedInRecipesFor": [
             {
+                "id": "728",
+                "qty": 2
+            },
+            {
                 "id": "164",
                 "qty": 10
             },
@@ -2827,10 +2839,6 @@ export default {
             {
                 "id": "171",
                 "qty": 20
-            },
-            {
-                "id": "333",
-                "qty": 50
             },
             {
                 "id": "351",
@@ -3462,6 +3470,10 @@ export default {
         "group": "craft",
         "inventory": 0,
         "usedInRecipesFor": [
+            {
+                "id": "730",
+                "qty": 8
+            },
             {
                 "id": "84",
                 "qty": 2
@@ -5122,6 +5134,10 @@ export default {
         "inventory": 0,
         "usedInRecipesFor": [
             {
+                "id": "726",
+                "qty": 1
+            },
+            {
                 "id": "7",
                 "qty": 3
             },
@@ -6337,6 +6353,10 @@ export default {
         "group": "craft",
         "inventory": 0,
         "usedInRecipesFor": [
+            {
+                "id": "730",
+                "qty": 4
+            },
             {
                 "id": "3",
                 "qty": 1
@@ -10753,12 +10773,12 @@ export default {
                 "qty": 100
             },
             {
-                "id": 516,
-                "qty": 200
+                "id": 731,
+                "qty": 22
             },
             {
-                "id": 94,
-                "qty": 50
+                "id": 716,
+                "qty": 57
             },
             {
                 "id": 473,
@@ -14133,6 +14153,10 @@ export default {
         "inventory": 0,
         "usedInRecipesFor": [
             {
+                "id": "724",
+                "qty": 5
+            },
+            {
                 "id": "321",
                 "qty": 2
             },
@@ -16107,6 +16131,10 @@ export default {
             {
                 "id": "94",
                 "qty": 4
+            },
+            {
+                "id": "729",
+                "qty": 2
             }
         ]
     },
@@ -16405,6 +16433,10 @@ export default {
         ],
         "usedInRecipesFor": [
             {
+                "id": "726",
+                "qty": 1
+            },
+            {
                 "id": "42",
                 "qty": 40
             },
@@ -16527,10 +16559,6 @@ export default {
             {
                 "id": "311",
                 "qty": 30
-            },
-            {
-                "id": "333",
-                "qty": 200
             },
             {
                 "id": "366",
@@ -19131,6 +19159,10 @@ export default {
             {
                 "id": "255",
                 "qty": 1
+            },
+            {
+                "id": "727",
+                "qty": 1
             }
         ]
     },
@@ -20158,6 +20190,10 @@ export default {
         "group": "craft",
         "inventory": 0,
         "usedInRecipesFor": [
+            {
+                "id": "727",
+                "qty": 1
+            },
             {
                 "id": "9",
                 "qty": 1
@@ -21972,6 +22008,10 @@ export default {
             {
                 "id": "716",
                 "qty": 1
+            },
+            {
+                "id": "729",
+                "qty": 2
             }
         ]
     },
@@ -22009,6 +22049,10 @@ export default {
             }
         ],
         "usedInRecipesFor": [
+            {
+                "id": "333",
+                "qty": 57
+            },
             {
                 "id": "720",
                 "qty": 50
@@ -22055,6 +22099,10 @@ export default {
             {
                 "id": "720",
                 "qty": 10
+            },
+            {
+                "id": "731",
+                "qty": 1
             }
         ]
     },
@@ -22083,5 +22131,256 @@ export default {
             }
         ],
         "usedInRecipesFor": []
+    },
+    "721": {
+        "name": "Crude Oil",
+        "key": "CrudeOil",
+        "img": "crude-oil.png",
+        "group": "craft",
+        "inventory": 0,
+        "usedInRecipesFor": [
+            {
+                "id": "724",
+                "qty": 2
+            }
+        ]
+    },
+    "722": {
+        "name": "Chromite",
+        "key": "Chromite",
+        "img": "chromite.png",
+        "group": "craft",
+        "inventory": 0,
+        "usedInRecipesFor": [
+            {
+                "id": "725",
+                "qty": 1
+            }
+        ]
+    },
+    "723": {
+        "name": "Hexolite Quartz",
+        "key": "HexoliteQuartz",
+        "img": "hexolite-quartz.png",
+        "group": "craft",
+        "inventory": 0,
+        "usedInRecipesFor": [
+            {
+                "id": "725",
+                "qty": 1
+            }
+        ]
+    },
+    "724": {
+        "name": "Plasteel",
+        "key": "Plasteel",
+        "img": "plasteel.png",
+        "group": "craft",
+        "inventory": 0,
+        "recipe": [
+            {
+                "id": 721,
+                "qty": 2
+            },
+            {
+                "id": 454,
+                "qty": 5
+            }
+        ],
+        "usedInRecipesFor": [
+            {
+                "id": "728",
+                "qty": 3
+            }
+        ]
+    },
+    "725": {
+        "name": "Hexolite",
+        "key": "Hexolite",
+        "img": "hexolite.png",
+        "group": "craft",
+        "inventory": 0,
+        "recipe": [
+            {
+                "id": 722,
+                "qty": 1
+            },
+            {
+                "id": 723,
+                "qty": 1
+            }
+        ],
+        "usedInRecipesFor": [
+            {
+                "id": "730",
+                "qty": 2
+            }
+        ]
+    },
+    "726": {
+        "name": "Bio Battery",
+        "key": "BioBattery",
+        "img": "bio-battery.png",
+        "group": "craft",
+        "inventory": 0,
+        "recipe": [
+            {
+                "id": 170,
+                "qty": 1
+            },
+            {
+                "id": 516,
+                "qty": 1
+            },
+            {
+                "id": 84,
+                "qty": 1
+            }
+        ],
+        "usedInRecipesFor": [
+            {
+                "id": "728",
+                "qty": 2
+            }
+        ]
+    },
+    "727": {
+        "name": "Corrosive Solvent",
+        "key": "CorrosiveSolvent",
+        "img": "corrosive-solvent.png",
+        "group": "craft",
+        "inventory": 0,
+        "recipe": [
+            {
+                "id": 661,
+                "qty": 1
+            },
+            {
+                "id": 613,
+                "qty": 1
+            }
+        ],
+        "usedInRecipesFor": [
+            {
+                "id": "730",
+                "qty": 2
+            }
+        ]
+    },
+    "728": {
+        "name": "Computer",
+        "key": "Computer",
+        "img": "computer.png",
+        "group": "craft",
+        "inventory": 0,
+        "recipe": [
+            {
+                "id": 94,
+                "qty": 2
+            },
+            {
+                "id": 724,
+                "qty": 3
+            },
+            {
+                "id": 726,
+                "qty": 2
+            },
+            {
+                "id": 84,
+                "qty": 2
+            }
+        ],
+        "usedInRecipesFor": [
+            {
+                "id": "731",
+                "qty": 5
+            }
+        ]
+    },
+    "729": {
+        "name": "Soralite Ingot",
+        "key": "SoraliteIngot",
+        "img": "soralite-ingot.png",
+        "group": "craft",
+        "inventory": 0,
+        "recipe": [
+            {
+                "id": 714,
+                "qty": 2
+            },
+            {
+                "id": 505,
+                "qty": 2
+            }
+        ],
+        "usedInRecipesFor": [
+            {
+                "id": "731",
+                "qty": 10
+            }
+        ]
+    },
+    "730": {
+        "name": "Thermal Core",
+        "key": "ThermalCore",
+        "img": "thermal-core.png",
+        "group": "craft",
+        "inventory": 0,
+        "recipe": [
+            {
+                "id": 202,
+                "qty": 4
+            },
+            {
+                "id": 104,
+                "qty": 8
+            },
+            {
+                "id": 727,
+                "qty": 2
+            },
+            {
+                "id": 725,
+                "qty": 2
+            }
+        ],
+        "usedInRecipesFor": [
+            {
+                "id": "731",
+                "qty": 2
+            }
+        ]
+    },
+    "731": {
+        "name": "AI Core",
+        "key": "AICore",
+        "img": "ai-core.png",
+        "group": "craft",
+        "inventory": 0,
+        "recipe": [
+            {
+                "id": 728,
+                "qty": 5
+            },
+            {
+                "id": 729,
+                "qty": 10
+            },
+            {
+                "id": 730,
+                "qty": 2
+            },
+            {
+                "id": 719,
+                "qty": 1
+            }
+        ],
+        "usedInRecipesFor": [
+            {
+                "id": "333",
+                "qty": 22
+            }
+        ]
     }
 }
