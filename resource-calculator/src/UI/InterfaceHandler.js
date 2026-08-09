@@ -122,6 +122,22 @@ export default class InterfaceHandler
      */
     getResourceAt(ID) { return this.JSON.getEntryAt('resources', ID) }
     // end getResourceAt()
+
+
+    /**
+     * Get the display src for a resource's image. Built-in resources store a
+     * filename relative to assets/images/items/; user-created/edited resources
+     * (via the item CRUD UI) may instead store a data: URI directly.
+     *
+     * @param {String} img A resource's img field.
+     * @return {String}
+     */
+    getResourceImageSrc(img)
+    {
+        if (!img) { return ''; }
+        return img.startsWith('data:') ? img : `./assets/images/items/${img}`;
+    }
+    // end getResourceImageSrc()
     
     
     /**

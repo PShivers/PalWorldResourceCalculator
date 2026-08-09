@@ -66,7 +66,7 @@ export default class ResourceInfoModalInterfaceHandler extends InterfaceHandler
             ingredientAsResource.id = ingredient.id;
             ingredientAsResource.qty = ingredient.qty;
             ingredientAsResource.name = ingredientData.name;
-            ingredientAsResource.img = `assets/images/items/${ingredientData.img}`;
+            ingredientAsResource.img = this.getResourceImageSrc(ingredientData.img);
             //ingredientAsResource.group = ingredientData.group;
             //ingredientAsResource.inventory = ingredientData.inventory;
             //ingredientAsResource.hasRecipe = ingredientData.recipe !== undefined;
@@ -206,7 +206,7 @@ export default class ResourceInfoModalInterfaceHandler extends InterfaceHandler
             // ---------------
             // create an image
             const resourceOfImg = document.createElement('img');
-            resourceOfImg.src = `assets/images/items/${resourceOf.img}`;
+            resourceOfImg.src = this.getResourceImageSrc(resourceOf.img);
             resourceOfImg.alt = `Thumbnail for ${resourceOf.name}`;
             resourceOfImg.classList.add('w-[100px]');
             resourceOfImg.classList.add('h-[100px]');
@@ -255,7 +255,7 @@ export default class ResourceInfoModalInterfaceHandler extends InterfaceHandler
         modalEls.title.innerText = Resource.name;
         
         // thumbnail
-        modalEls.thumbnail.src = `assets/images/items/${Resource.img}`;
+        modalEls.thumbnail.src = this.getResourceImageSrc(Resource.img);
         modalEls.thumbnail.alt = `Thumbnail for ${Resource.img}`;
         
         // group

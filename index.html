@@ -115,11 +115,11 @@
                         About
                     </div>
 
-                    <!-- dropdown: page settings -->
-                    <!--<div role="button" tabindex="0" class="join-item btn btn-sm" onclick="modal_settings.showModal()">
-                        <i class="fa-solid fa-gear mr-2"></i>
-                        Settings
-                    </div>-->
+                    <!-- btn: modal: manage items -->
+                    <div role="button" tabindex="0" class="join-item btn btn-sm" onclick="modal_manageItems.showModal()">
+                        <i class="fa-solid fa-pen-to-square mr-2"></i>
+                        Manage
+                    </div>
 
                 </div>
 
@@ -158,6 +158,7 @@
                         get recipeSearchResults() { return window.RIH.getSearchResults(this.recipes, this.search.toLowerCase()) },
                         clearRecipeSearchInput() { this.search = ''; $refs.searchRecipes.focus() }
                      }"
+                     @palcalc-resources-changed.window="recipes = {}; $nextTick(() => { recipes = window.IH.getJSON('resources') })"
                 >
 
                     <!----------------------->
@@ -705,6 +706,7 @@
                     get resourceSearchResults() { return window.RIH.getSearchResults(this.resources, this.search.toLowerCase()) },
                     clearInventorySearchInput() { this.search = ''; $refs.searchInventory.focus() }
                 }"
+                @palcalc-resources-changed.window="resources = {}; $nextTick(() => { resources = window.IH.getJSON('resources') })"
         >
 
             <!-- modal titlebar -->
@@ -833,7 +835,7 @@
                             <!-- img -->
                             <div class="row-span-2 w-fit min-width-[100px]">
                                 <label :for="'inventoryModal_input_resource_'+ID" class="cursor-pointer">
-                                    <img :src="'./assets/images/items/'+resource.img" :alt="'Thumbnail for '+resource.name"
+                                    <img :src="window.IH.getResourceImageSrc(resource.img)" :alt="'Thumbnail for '+resource.name"
                                          class="w-[100px] h-[100px] rounded">
                                 </label>
                             </div>
@@ -1163,6 +1165,26 @@
                 </div>
                 <!-- end export queue -->
                 <!-------------------------->
+
+                <!------------------------>
+                <!-- export resources.js -->
+                <div class="flex flex-col bg-slate-900 mt-12 px-8 py-12 rounded-box">
+
+                    <p class="mb-4 text-2xl"><span class="text-white"><i class="fa-solid fa-box mr-4"></i>resources.js</span>
+                        <span class="mx-4">|</span> the full item/recipe catalog, including any items added or edited via Manage Items</p>
+
+                    <p>
+                        <button id="btn_saveJSON_resources" class="btn btn-primary text-white"
+                                @click="window.RCIH.saveJSON_resources()"
+                        >
+                            <i class="fa-solid fa-download"></i>
+                            Save
+                        </button>
+                    </p>
+
+                </div>
+                <!-- end export resources.js -->
+                <!---------------------------->
 
             </div>
             <!-- end data export content box -->
@@ -1843,51 +1865,289 @@
     </dialog>
     <!-- end modal: about -->
 
-    <!-- modal: settings -->
-    <dialog id="modal_settings" class="modal">
-        <div class="modal-box max-w-full max-h-screen size-full rounded-none bg-gray-950">
+    <!-- modal: manage items (list + create/edit/delete form) -->
+    <!-- both dialogs share one Alpine component, since the list opens the form -->
+    <div
+         x-data=
+             "{
+                resources: window.IH.getJSON('resources'),
+                resourceGroups: window.RIH.getListOfResourceGroups(),
+                resourceGroupsIcons: window.RIH.getResourceGroupsIcons(),
+                activeGroup: 'all',
+                activateGroup(groupName) { this.activeGroup = groupName },
+                search: '',
+                get manageItemsSearchResults() { return window.RIH.getSearchResults(this.resources, this.search.toLowerCase()) },
+                clearManageItemsSearchInput() { this.search = ''; $refs.searchManageItems.focus() },
 
-            <!-- modal titlebar -->
-            <div class="flex bg-gray-950 border-y-2 border-gray-400">
+                refreshResources() { this.resources = {}; this.$nextTick(() => { this.resources = window.IH.getJSON('resources') }) },
 
-                <h3 class="grow font-bold text-2xl p-4">
-                    <i class="fa-solid fa-gear mr-2"></i>
-                    Settings
-                </h3>
+                formMode: 'create',
+                formId: null,
+                formName: '',
+                formGroup: 'craft',
+                formImg: '',
+                formImgPreviewSrc: '',
+                formIngredients: [],
+                formError: '',
+                formGroupOptions: window.RIH.getListOfResourceGroups().filter((g) => g !== 'all'),
 
-                <!-- dropdown: modal options -->
-                <!--<div class="dropdown dropdown-hover dropdown-end mr-4 p-4">
-                    <div role="button" class="join-item text-xl">
-                        <i class="fa-solid fa-database mr-2"></i>
-                        Actions
+                openCreateForm()
+                {
+                    this.formMode = 'create';
+                    this.formId = null;
+                    this.formName = '';
+                    this.formGroup = 'craft';
+                    this.formImg = '';
+                    this.formImgPreviewSrc = '';
+                    this.formIngredients = [];
+                    this.formError = '';
+                    modal_itemForm.showModal();
+                },
+
+                openEditForm(ID)
+                {
+                    const data = window.RCIH.getResourceForEdit(ID);
+                    this.formMode = 'edit';
+                    this.formId = data.id;
+                    this.formName = data.name;
+                    this.formGroup = data.group;
+                    this.formImg = data.img;
+                    this.formImgPreviewSrc = data.imgPreviewSrc;
+                    this.formIngredients = data.ingredients;
+                    this.formError = '';
+                    modal_itemForm.showModal();
+                },
+
+                addIngredientRow() { this.formIngredients.push({ id: '', qty: 1 }) },
+                removeIngredientRow(i) { this.formIngredients.splice(i, 1) },
+
+                async onImageFileChange(ev)
+                {
+                    const file = ev.target.files[0];
+                    if (!file) { return; }
+                    const dataUri = await window.RCIH.readImageFileAsDataURI(file);
+                    this.formImg = dataUri;
+                    this.formImgPreviewSrc = dataUri;
+                },
+
+                saveForm()
+                {
+                    const result = window.RCIH.saveResource({
+                        id: this.formId,
+                        name: this.formName,
+                        img: this.formImg,
+                        group: this.formGroup,
+                        ingredients: this.formIngredients
+                    });
+
+                    if (!result.ok) { this.formError = result.error; return; }
+
+                    this.refreshResources();
+                    modal_itemForm.close();
+                },
+
+                deleteFormItem()
+                {
+                    if (!this.formId) { return; }
+
+                    let result = window.RCIH.deleteResource(this.formId, false);
+
+                    if (result.blocked)
+                    {
+                        const proceed = confirm(
+                            `'${this.formName}' is used as an ingredient in: ${result.usedByNames.join(', ')}.\n\n` +
+                            `Deleting it will also remove it from those recipes. Continue?`
+                        );
+                        if (!proceed) { return; }
+                        result = window.RCIH.deleteResource(this.formId, true);
+                    }
+
+                    this.refreshResources();
+                    modal_itemForm.close();
+                }
+             }"
+         @palcalc-resources-changed.window="refreshResources()"
+    >
+
+        <!-- dialog: manage items list -->
+        <dialog id="modal_manageItems" class="modal">
+            <div class="modal-box max-w-full max-h-screen size-full rounded-none bg-gray-950">
+
+                <!-- modal titlebar -->
+                <div class="flex bg-gray-950 justify-between items-center border-y-2 border-gray-400">
+
+                    <h3 class="font-bold text-2xl p-4">
+                        <i class="fa-solid fa-pen-to-square mr-2"></i>
+                        Manage Items
+                    </h3>
+
+                    <div class="flex items-center gap-4 pr-4">
+
+                        <!-- btn: add item -->
+                        <button class="btn btn-success btn-sm uppercase" @click="openCreateForm()">
+                            <i class="fa-solid fa-plus mr-2"></i>
+                            Add Item
+                        </button>
+
+                        <!-- input: search -->
+                        <div class="flex">
+                            <input type="text" id="input_search_manageItemsModal"
+                                   x-ref="searchManageItems" x-model="search"
+                                   placeholder="Search"
+                                   class="w-64 py-2 px-4 bg-slate-900 text-xl text-info text-right focus:outline-none"
+                            >
+                            <button @click="clearManageItemsSearchInput" class="btn btn-sm">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <!-- close modal -->
+                        <div role="button" class="text-2xl w-16 text-center hover:bg-error hover:text-black" onclick="modal_manageItems.close()">
+                            <i class="fa-solid fa-xmark"></i>
+                        </div>
+
                     </div>
-                    <ul class="dropdown-content z-[1] menu mt-5 p-4 pt-0 shadow bg-gray-950 rounded-box w-fit text-xl rounded-t-none border-2 border-t-0 border-gray-400">
-                        <li><a tabindex="0"><i class="fa-solid fa-ban mr-2"></i>Clear</a></li>
-                        <li><a tabindex="0"><i class="fa-solid fa-copy mr-2"></i>Copy</a></li>
-                        <li><a tabindex="0"><i class="fa-solid fa-print mr-2"></i>Print</a></li>
-                    </ul>
-                </div>-->
-                <!-- end dropdown: modal options -->
 
-                <!-- close modal -->
-                <div role="button" class="text-2xl p-4 w-16 text-center hover:bg-error hover:text-black" onclick="modal_settings.close()">
-                    <i class="fa-solid fa-xmark"></i>
+                </div>
+                <!-- end modal titlebar -->
+
+                <!-- group filter -->
+                <div class="join p-4">
+                    <button @click="activateGroup('all')" class="join-item btn btn-sm uppercase"
+                            :class="activeGroup === 'all' ? 'btn-info' : 'btn-ghost'">
+                        <i class="mr-2" :class="resourceGroupsIcons['all']"></i>
+                        All
+                    </button>
+                    <template x-for="resourceGroup in resourceGroups.filter((g) => g !== 'all')" :key="resourceGroup">
+                        <button @click="activateGroup(resourceGroup)" class="join-item btn btn-sm uppercase"
+                                :class="activeGroup === resourceGroup ? 'btn-info' : 'btn-ghost'">
+                            <i class="mr-2" :class="resourceGroupsIcons[resourceGroup]"></i>
+                            <span x-text="resourceGroup"></span>
+                        </button>
+                    </template>
+                </div>
+                <!-- end group filter -->
+
+                <!-- item list -->
+                <div class="max-h-[80vh] overflow-auto">
+                    <div class="flex flex-col gap-1 p-4">
+                        <template x-for="(resource, ID) in manageItemsSearchResults" :key="ID">
+                            <div x-show="activeGroup === 'all' || activeGroup === resource.group"
+                                 class="flex items-center gap-4 p-2 border-b border-neutral hover:bg-neutral cursor-pointer"
+                                 @click="openEditForm(ID)"
+                            >
+                                <img :src="window.IH.getResourceImageSrc(resource.img)" :alt="resource.name"
+                                     class="w-12 h-12 rounded object-cover">
+                                <div class="flex-1">
+                                    <p class="text-lg font-bold" x-text="resource.name"></p>
+                                    <p class="text-sm uppercase text-neutral-400" x-text="resource.group"></p>
+                                </div>
+                                <i class="fa-solid fa-pen"></i>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <!-- end item list -->
+
+            </div>
+        </dialog>
+        <!-- end dialog: manage items list -->
+
+        <!-- dialog: item create/edit form -->
+        <dialog id="modal_itemForm" class="modal">
+            <div class="modal-box max-w-2xl bg-gray-950">
+
+                <!-- modal titlebar -->
+                <div class="flex bg-gray-950 border-y-2 border-gray-400 mb-4">
+                    <h3 class="grow font-bold text-2xl p-4">
+                        <i class="fa-solid fa-box mr-2"></i>
+                        <span x-text="formMode === 'create' ? 'Add Item' : 'Edit Item'"></span>
+                    </h3>
+                    <div role="button" class="text-2xl p-4 w-16 text-center hover:bg-error hover:text-black" onclick="modal_itemForm.close()">
+                        <i class="fa-solid fa-xmark"></i>
+                    </div>
+                </div>
+                <!-- end modal titlebar -->
+
+                <div class="p-4 flex flex-col gap-4">
+
+                    <!-- error message -->
+                    <p x-show="formError" x-text="formError" class="text-error text-xl"></p>
+
+                    <!-- name -->
+                    <label class="flex flex-col gap-1">
+                        <span>Name</span>
+                        <input type="text" x-model="formName" class="input input-bordered bg-slate-900">
+                    </label>
+
+                    <!-- group -->
+                    <label class="flex flex-col gap-1">
+                        <span>Group</span>
+                        <select x-model="formGroup" class="select select-bordered bg-slate-900">
+                            <template x-for="g in formGroupOptions" :key="g">
+                                <option :value="g" x-text="g"></option>
+                            </template>
+                        </select>
+                    </label>
+
+                    <!-- image -->
+                    <label class="flex flex-col gap-1">
+                        <span>Image</span>
+                        <input type="file" accept="image/*" @change="onImageFileChange($event)"
+                               class="file-input file-input-bordered bg-slate-900">
+                        <img x-show="formImgPreviewSrc" :src="formImgPreviewSrc" class="w-24 h-24 mt-2 rounded object-cover">
+                    </label>
+
+                    <!-- recipe ingredients -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span>Recipe (leave empty for a raw/gathered material)</span>
+                            <button type="button" class="btn btn-sm btn-info" @click="addIngredientRow()">
+                                <i class="fa-solid fa-plus mr-2"></i>
+                                Add Ingredient
+                            </button>
+                        </div>
+
+                        <template x-for="(row, i) in formIngredients" :key="i">
+                            <div class="flex gap-2 mb-2">
+                                <select x-model="row.id" class="select select-bordered bg-slate-900 flex-1">
+                                    <option value="">Select ingredient...</option>
+                                    <template x-for="(res, resID) in resources" :key="resID">
+                                        <option :value="resID" x-text="res.name"></option>
+                                    </template>
+                                </select>
+                                <input type="number" min="1" x-model.number="row.qty"
+                                       class="input input-bordered bg-slate-900 w-24">
+                                <button type="button" class="btn btn-sm btn-error" @click="removeIngredientRow(i)">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+                    <!-- end recipe ingredients -->
+
+                    <!-- form actions -->
+                    <div class="flex justify-between mt-4">
+                        <button type="button" x-show="formMode === 'edit'" class="btn btn-error uppercase" @click="deleteFormItem()">
+                            <i class="fa-solid fa-trash mr-2"></i>
+                            Delete
+                        </button>
+                        <div class="flex-1"></div>
+                        <button type="button" class="btn btn-success uppercase" @click="saveForm()">
+                            <i class="fa-solid fa-check mr-2"></i>
+                            Save
+                        </button>
+                    </div>
+                    <!-- end form actions -->
+
                 </div>
 
             </div>
-            <!-- end modal titlebar -->
+        </dialog>
+        <!-- end dialog: item create/edit form -->
 
-            <!-- settings content box -->
-            <div id="wrapper_modalContentBox_settings" class="">
-
-                <p class="text-2xl text-center bg-slate-900 py-8 rounded-b-box">This module is under construction</p>
-
-            </div>
-            <!-- end settings content box -->
-
-        </div>
-    </dialog>
-    <!-- end modal: settings -->
+    </div>
+    <!-- end modal: manage items -->
 
     <!-- modal: confirm remove all recipes from queue -->
     <dialog id="modal_confirm_removeAllRecipesFromQueue" class="modal backdrop-blur" x-data>

@@ -1,5 +1,7 @@
 export const QUEUE_STORAGE_KEY = 'palcalc:queue:v1';
 export const INVENTORY_STORAGE_KEY = 'palcalc:inventory:v1';
+export const CUSTOM_RESOURCES_STORAGE_KEY = 'palcalc:customResources:v1';
+export const DELETED_RESOURCES_STORAGE_KEY = 'palcalc:deletedResources:v1';
 
 
 /**

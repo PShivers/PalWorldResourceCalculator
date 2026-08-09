@@ -11,7 +11,12 @@ import ClipboardHandler from "./ClipboardHandler.js";
 
 // ------------------------
 // import Storage handler
-import { QUEUE_STORAGE_KEY, INVENTORY_STORAGE_KEY, loadFromStorage } from "./StorageHandler.js";
+import
+{
+    QUEUE_STORAGE_KEY, INVENTORY_STORAGE_KEY,
+    CUSTOM_RESOURCES_STORAGE_KEY, DELETED_RESOURCES_STORAGE_KEY,
+    loadFromStorage, saveToStorage
+} from "./StorageHandler.js";
 
 
 // -----------------------------
@@ -21,6 +26,7 @@ export default class JsonHandler
     {
         this.inventory = inventory;
         this.resources = resources;
+        this.applyStoredResourceOverrides();
         this.applyStoredInventory();
         this.queue = this.loadQueue(queue);
         this.favorites = favorites;
@@ -48,6 +54,236 @@ export default class JsonHandler
         }
     }
     // end applyStoredInventory()
+
+
+    /**
+     * Overlay any user-created/edited resources persisted in localStorage onto
+     * this.resources, and remove any resources the user has deleted. Must run
+     * before applyStoredInventory() so inventory values apply to the final set
+     * of resources (including newly-added custom ones).
+     *
+     * @return {undefined}
+     */
+    applyStoredResourceOverrides()
+    {
+        const isValidResourceMap = (parsed) => parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
+        const customResources = loadFromStorage(CUSTOM_RESOURCES_STORAGE_KEY, {}, isValidResourceMap);
+        const deletedResources = loadFromStorage(DELETED_RESOURCES_STORAGE_KEY, [], Array.isArray);
+
+        for (const [ID, entry] of Object.entries(customResources))
+        {
+            const existingInventory = this.resources[ID]?.inventory ?? 0;
+            this.resources[ID] = { ...entry, inventory: existingInventory };
+        }
+
+        for (const ID of deletedResources) { delete this.resources[ID]; }
+    }
+    // end applyStoredResourceOverrides()
+
+
+    /**
+     * Generate the next available resource ID (one past the current highest).
+     *
+     * @return {String}
+     */
+    getNextResourceId()
+    {
+        const ids = Object.keys(this.resources).map(Number).filter((n) => !Number.isNaN(n));
+        const maxId = ids.length > 0 ? Math.max(...ids) : 0;
+        return String(maxId + 1);
+    }
+    // end getNextResourceId()
+
+
+    /**
+     * Persist the current in-memory state of a resource (catalog fields only,
+     * not its live inventory count, which is tracked separately) to the
+     * customResources overlay in localStorage.
+     *
+     * @param {String} ID
+     * @return {undefined}
+     */
+    persistCustomResource(ID)
+    {
+        const { name, key, img, group, recipe, usedInRecipesFor } = this.resources[ID];
+        const snapshot = { name, key, img, group, usedInRecipesFor };
+        if (recipe !== undefined && recipe.length > 0) { snapshot.recipe = recipe; }
+
+        const isValidResourceMap = (parsed) => parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
+        const customResources = loadFromStorage(CUSTOM_RESOURCES_STORAGE_KEY, {}, isValidResourceMap);
+        customResources[ID] = snapshot;
+        saveToStorage(CUSTOM_RESOURCES_STORAGE_KEY, customResources);
+    }
+    // end persistCustomResource()
+
+
+    /**
+     * Add or update a back-link on an ingredient's usedInRecipesFor, recording
+     * that resource `userID` uses it in a recipe at quantity `qty`.
+     *
+     * @param {String} ingredientID
+     * @param {String} userID
+     * @param {Number} qty
+     * @return {undefined}
+     */
+    addBackLink(ingredientID, userID, qty)
+    {
+        const ingredient = this.resources[ingredientID];
+        if (ingredient === undefined) { return; }
+
+        const existingIndex = ingredient.usedInRecipesFor.findIndex((entry) => String(entry.id) === String(userID));
+        if (existingIndex === -1) { ingredient.usedInRecipesFor.push({ id: String(userID), qty }); }
+        else { ingredient.usedInRecipesFor[existingIndex].qty = qty; }
+
+        this.persistCustomResource(ingredientID);
+    }
+    // end addBackLink()
+
+
+    /**
+     * Remove a back-link from an ingredient's usedInRecipesFor.
+     *
+     * @param {String} ingredientID
+     * @param {String} userID
+     * @return {undefined}
+     */
+    removeBackLink(ingredientID, userID)
+    {
+        const ingredient = this.resources[ingredientID];
+        if (ingredient === undefined) { return; }
+
+        ingredient.usedInRecipesFor = ingredient.usedInRecipesFor.filter((entry) => String(entry.id) !== String(userID));
+        this.persistCustomResource(ingredientID);
+    }
+    // end removeBackLink()
+
+
+    /**
+     * Create a new resource with an auto-assigned ID, wiring up back-links on
+     * any ingredients used in its recipe.
+     *
+     * @param {Object} fields {name, img, group, recipe: [{id, qty}]|undefined}
+     * @return {String} The new resource's ID.
+     */
+    createResource({ name, img, group, recipe })
+    {
+        const ID = this.getNextResourceId();
+
+        this.resources[ID] =
+        {
+            name,
+            key: name,
+            img,
+            group,
+            inventory: 0,
+            usedInRecipesFor: []
+        };
+
+        if (recipe && recipe.length > 0) { this.resources[ID].recipe = recipe; }
+
+        for (const ingredient of (recipe ?? [])) { this.addBackLink(ingredient.id, ID, ingredient.qty); }
+
+        this.persistCustomResource(ID);
+
+        return ID;
+    }
+    // end createResource()
+
+
+    /**
+     * Update an existing resource's catalog fields and recipe, diffing the old
+     * and new recipe to keep ingredient back-links in sync.
+     *
+     * @param {String} ID
+     * @param {Object} fields {name, img, group, recipe: [{id, qty}]|undefined}
+     * @return {undefined}
+     */
+    updateResource(ID, { name, img, group, recipe })
+    {
+        const resource = this.resources[ID];
+        if (resource === undefined) { return; }
+
+        const oldRecipe = resource.recipe ?? [];
+        const newRecipe = recipe ?? [];
+
+        const oldByIngredientId = new Map(oldRecipe.map((entry) => [String(entry.id), entry.qty]));
+        const newByIngredientId = new Map(newRecipe.map((entry) => [String(entry.id), entry.qty]));
+
+        // ingredients removed entirely
+        for (const ingredientId of oldByIngredientId.keys())
+        {
+            if (!newByIngredientId.has(ingredientId)) { this.removeBackLink(ingredientId, ID); }
+        }
+
+        // ingredients added, or with a changed quantity
+        for (const [ingredientId, newQty] of newByIngredientId)
+        {
+            if (oldByIngredientId.get(ingredientId) !== newQty) { this.addBackLink(ingredientId, ID, newQty); }
+        }
+
+        resource.name = name;
+        resource.key = name;
+        resource.img = img;
+        resource.group = group;
+
+        if (newRecipe.length > 0) { resource.recipe = newRecipe; }
+        else { delete resource.recipe; }
+
+        this.persistCustomResource(ID);
+    }
+    // end updateResource()
+
+
+    /**
+     * Delete a resource. If other resources use it as an ingredient, the
+     * deletion is blocked (returning their names) unless `force` is passed,
+     * in which case it's also stripped out of their recipes. Always cleans up
+     * this resource's own back-links on its ingredients.
+     *
+     * @param {String} ID
+     * @param {Object} [options] {force: Boolean}
+     * @return {Object} {blocked: Boolean, usedByNames: [String]|undefined}
+     */
+    deleteResource(ID, { force = false } = {})
+    {
+        const resource = this.resources[ID];
+        if (resource === undefined) { return { blocked: false }; }
+
+        const usedBy = resource.usedInRecipesFor ?? [];
+
+        if (usedBy.length > 0 && !force)
+        {
+            const usedByNames = usedBy.map((entry) => this.resources[entry.id]?.name ?? `#${entry.id}`);
+            return { blocked: true, usedByNames };
+        }
+
+        // cascade: strip this item out of any other recipe that referenced it
+        for (const entry of usedBy)
+        {
+            const other = this.resources[entry.id];
+            if (other === undefined) { continue; }
+            other.recipe = (other.recipe ?? []).filter((ingredient) => String(ingredient.id) !== String(ID));
+            if (other.recipe.length === 0) { delete other.recipe; }
+            this.persistCustomResource(entry.id);
+        }
+
+        // clean up this resource's own back-links on its ingredients
+        for (const ingredient of (resource.recipe ?? [])) { this.removeBackLink(ingredient.id, ID); }
+
+        delete this.resources[ID];
+
+        const isValidResourceMap = (parsed) => parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
+        const customResources = loadFromStorage(CUSTOM_RESOURCES_STORAGE_KEY, {}, isValidResourceMap);
+        delete customResources[ID];
+        saveToStorage(CUSTOM_RESOURCES_STORAGE_KEY, customResources);
+
+        const deletedResources = loadFromStorage(DELETED_RESOURCES_STORAGE_KEY, [], Array.isArray);
+        if (!deletedResources.includes(ID)) { deletedResources.push(ID); }
+        saveToStorage(DELETED_RESOURCES_STORAGE_KEY, deletedResources);
+
+        return { blocked: false };
+    }
+    // end deleteResource()
 
 
     /**

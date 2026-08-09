@@ -7,6 +7,7 @@ import RecipesInterfaceHandler from "./UI/RecipesInterfaceHandler.js";
 import DataInterfaceHandler from "./UI/DataInterfaceHandler.js";
 import InventoryInterfaceHandler from "./UI/InventoryInterfaceHandler.js";
 import ResourceInfoModalInterfaceHandler from "./UI/ResourceInfoModalInterfaceHandler.js";
+import ResourceCrudInterfaceHandler from "./UI/ResourceCrudInterfaceHandler.js";
 
 
 // -----------------
@@ -32,6 +33,10 @@ window.IIH = new InventoryInterfaceHandler();
 // ------------------------------------------
 // init resource info modal interface handler
 window.RIMIH = new ResourceInfoModalInterfaceHandler();
+
+// ------------------------------------
+// init resource CRUD interface handler
+window.RCIH = new ResourceCrudInterfaceHandler();
 
 
 // ===============================
