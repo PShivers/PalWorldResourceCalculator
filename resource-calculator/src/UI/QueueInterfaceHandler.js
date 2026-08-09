@@ -2,6 +2,7 @@ import InterfaceHandler from "./InterfaceHandler.js";
 import List from "../Data/List.js";
 import QueueEntryBuilder from "./QueueEntryBuilder.js";
 import QueueItemInterfaceHandler from "./QueueItemInterfaceHandler.js";
+import { QUEUE_STORAGE_KEY, saveToStorage } from "../Data/StorageHandler.js";
 
 export default class QueueInterfaceHandler extends InterfaceHandler
 {
@@ -54,7 +55,7 @@ export default class QueueInterfaceHandler extends InterfaceHandler
     {
         // ---------------------------
         // get entries from queue.json
-        const queueJsonEntries = Object.entries(this.JSON.queue);
+        const queueJsonEntries = this.JSON.queue;
         
         // ----------------------
         // if queue json is empty
@@ -87,14 +88,13 @@ export default class QueueInterfaceHandler extends InterfaceHandler
         else
         {
             // -------------------------------------
-            // Members needs to be a Set of the keys
-            this.Members = new Set(Object.keys(this.JSON.queue));
-            
+            // Members needs to be a Set of the IDs
+            this.Members = new Set(this.JSON.queue.map((entry) => String(entry.id)));
+
             // -----------------------------------------------------------
             // Queue needs to use each entry with this.getNewQueueObject()
-            // where ID comes from key and quota is value
             const queueData = [];
-            for (const [ID, quota] of queueJsonEntries)
+            for (const { id: ID, quota } of queueJsonEntries)
             {
                 queueData.push( this.getNewQueueObject(ID, quota) );
             }
@@ -149,6 +149,19 @@ export default class QueueInterfaceHandler extends InterfaceHandler
         return JSON.stringify(Object.fromEntries(snapshot));
     }
     // end stringifyInventorySnapshot()
+
+
+    /**
+     * Persist the current queue (order and quotas) to localStorage.
+     *
+     * @return {undefined}
+     */
+    persistQueue()
+    {
+        const queueSnapshot = this.Queue.items.map((item) => ({ id: item.id, quota: item.quota }));
+        saveToStorage(QUEUE_STORAGE_KEY, queueSnapshot);
+    }
+    // end persistQueue()
     
     
     /**
@@ -436,7 +449,8 @@ export default class QueueInterfaceHandler extends InterfaceHandler
             
             // create a new list entry
             this.Queue.append([newEntry]);
-            
+            this.persistQueue();
+
             // disable all buttons with instances of class name like 'btn-addToQueue-ID'
             this.disableAddToQueueButtonsFor(ID);
             
@@ -525,7 +539,8 @@ export default class QueueInterfaceHandler extends InterfaceHandler
         this.Members.delete(ID);
         const indexOfItemWithID = this.Queue.items.findIndex( item => item.id === ID);
         this.Queue.remove(indexOfItemWithID);
-        
+        this.persistQueue();
+
         // remove queue item UI
         // wrapper_queueColumnEntry-ID
         const rowToBeRemoved = document.getElementById(`wrapper_queueColumnEntry-${ID}`);
@@ -574,7 +589,8 @@ export default class QueueInterfaceHandler extends InterfaceHandler
         // clear out Members and Queue.items
         this.Members.clear();
         this.Queue.clear();
-        
+        this.persistQueue();
+
         // fade out contents of queue column
         for (const row of this.wrapperQueueListItems.children)
         {
@@ -768,7 +784,8 @@ export default class QueueInterfaceHandler extends InterfaceHandler
         
         // replace this.Queue.items with the newOrder
         this.Queue.items = newOrder;
-        
+        this.persistQueue();
+
     }
     // end acceptQueueItemDragEvent()
     
@@ -836,7 +853,8 @@ export default class QueueInterfaceHandler extends InterfaceHandler
         
         // update the quota
         queueItem.quota = Number(value);
-        
+        this.persistQueue();
+
         // pass it to QItemIH
         this.QItemIH.acceptQueueItemQuotaChange(queueItem);
     }

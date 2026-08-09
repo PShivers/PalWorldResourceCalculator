@@ -9,6 +9,10 @@ import favorites from "../JSON/favorites.js";
 // import Clipboard handler
 import ClipboardHandler from "./ClipboardHandler.js";
 
+// ------------------------
+// import Storage handler
+import { QUEUE_STORAGE_KEY, INVENTORY_STORAGE_KEY, loadFromStorage } from "./StorageHandler.js";
+
 
 // -----------------------------
 export default class JsonHandler
@@ -17,13 +21,58 @@ export default class JsonHandler
     {
         this.inventory = inventory;
         this.resources = resources;
-        this.queue = queue;
+        this.applyStoredInventory();
+        this.queue = this.loadQueue(queue);
         this.favorites = favorites;
         this.Clipboard = new ClipboardHandler();
         this.Clipboard.init(); // async checks for clipboard permissions
         this.resourceGroups = ["all", "craft", "food", "meds", "tech", "build", "armor", "weapons", "ammo", "spheres"];
     }
     // end constructor
+
+
+    /**
+     * Overlay any inventory values persisted in localStorage onto this.resources.
+     * Storage holds a sparse {id: qty} map of only non-zero values.
+     *
+     * @return {undefined}
+     */
+    applyStoredInventory()
+    {
+        const isValidInventoryMap = (parsed) => parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
+        const storedInventory = loadFromStorage(INVENTORY_STORAGE_KEY, {}, isValidInventoryMap);
+
+        for (const [ID, qty] of Object.entries(storedInventory))
+        {
+            if (this.resources[ID] !== undefined) { this.resources[ID].inventory = qty; }
+        }
+    }
+    // end applyStoredInventory()
+
+
+    /**
+     * Build the initial queue: prefer a persisted localStorage queue (an ordered
+     * array of {id, quota}), falling back to the static seed (legacy {id: quota}
+     * object, converted to the same array shape) if nothing is stored yet.
+     * Any stored entry referencing a resource ID that no longer exists is dropped.
+     *
+     * @param {Object} seed The statically-imported queue.js default export.
+     * @return {Array}
+     */
+    loadQueue(seed)
+    {
+        const seedAsArray = Object.entries(seed).map(([id, quota]) => ({ id, quota }));
+
+        const isValidQueue = (parsed) => Array.isArray(parsed) &&
+            parsed.every((entry) => entry && typeof entry === 'object' &&
+                (typeof entry.id === 'string' || typeof entry.id === 'number') &&
+                typeof entry.quota === 'number');
+
+        const storedQueue = loadFromStorage(QUEUE_STORAGE_KEY, seedAsArray, isValidQueue);
+
+        return storedQueue.filter((entry) => this.resources[entry.id] !== undefined);
+    }
+    // end loadQueue()
     
     
     /**

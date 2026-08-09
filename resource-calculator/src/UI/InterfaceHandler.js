@@ -1,3 +1,5 @@
+import { INVENTORY_STORAGE_KEY, saveToStorage } from "../Data/StorageHandler.js";
+
 export default class InterfaceHandler
 {
     /**
@@ -184,8 +186,31 @@ export default class InterfaceHandler
     setInventoryAt(ID, value)
     {
         this.JSON.setValueAt('resources', ID, 'inventory', value);
+        this.persistInventory();
     }
     // end setInventoryAt()
+
+
+    /**
+     * Persist the current inventory to localStorage as a sparse {id: qty} map
+     * (non-zero entries only).
+     *
+     * @return {undefined}
+     */
+    persistInventory()
+    {
+        const snapshot = this.JSON.makeSnapshot('resources', ['inventory'], true);
+        const sparseInventory = {};
+
+        for (const [ID, entry] of Object.entries(snapshot))
+        {
+            const qty = Number(entry.inventory);
+            if (qty > 0) { sparseInventory[ID] = qty; }
+        }
+
+        saveToStorage(INVENTORY_STORAGE_KEY, sparseInventory);
+    }
+    // end persistInventory()
     
     
     /**
