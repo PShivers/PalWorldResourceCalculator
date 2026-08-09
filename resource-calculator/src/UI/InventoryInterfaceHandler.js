@@ -133,8 +133,10 @@ export default class InventoryInterfaceHandler extends InterfaceHandler
     incrementInventoryFor(ID)
     {
         // increment the inventory count
+        const incremented = this.JSON.resources[ID].inventory + 1;
+        this.setInventoryAt(ID, incremented);
+
         // update values in inventory input fields for this ID
-        const incremented = ++this.JSON.resources[ID].inventory;
         this.updateInventoryInputFields(ID, incremented);
     }
     // end incrementInventoryFor()
